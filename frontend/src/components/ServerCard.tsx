@@ -208,7 +208,9 @@ export function ServerCard({ server }: { server: ServerSummary }) {
                 ? `Läuft seit ${formatUptime(server.startedAt)}`
                 : starting
                   ? 'Startet …'
-                  : 'Gestoppt'}
+                  : server.state === 'sleeping'
+                    ? 'Schläft · startet beim Beitritt'
+                    : 'Gestoppt'}
             </span>
 
             <div className="flex gap-[7px]" onClick={(e) => e.stopPropagation()}>
@@ -220,7 +222,7 @@ export function ServerCard({ server }: { server: ServerSummary }) {
                   icon={<Play size={13} />}
                   onClick={() => power.mutate('start')}
                 >
-                  Starten
+                  {server.state === 'sleeping' ? 'Aufwecken' : 'Starten'}
                 </Button>
               ) : (
                 <>

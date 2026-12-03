@@ -17,6 +17,8 @@ import { forgetServer, nodeLocation, setServerNode } from '../lib/serverLocation
 import { assertNodeReady } from './nodeClients.js';
 import { setExtraPorts } from '../lib/serverPorts.js';
 import { scheduleUnifiSync } from './unifi.js';
+import { presentedState } from '../lib/standbyState.js';
+import { removeSleepers } from './standby.js';
 
 export interface CreateServerInput {
   name: string;
@@ -111,6 +113,8 @@ async function createServerUnlocked(input: CreateServerInput): Promise<Server> {
 
 async function deleteServerUnlocked(server: Server, deleteFiles: boolean): Promise<void> {
   await dockerSvc.removeContainer(server);
+  // Den Spielport sofort freigeben; Reste räumt der Standby-Dienst ohnehin weg.
+  await removeSleepers(server).catch(() => {});
   // Die Zeilen verschwinden per Kaskade – vorher merken, was in der
   // Zweitablage liegt, sonst bleiben dort verwaiste Archive für immer.
   const mirrored = deleteFiles
@@ -146,6 +150,7 @@ async function updateServerSettingsUnlocked(
     Pick<
       Server,
       | 'name' | 'description' | 'memoryMb' | 'mcVersion' | 'type' | 'autoStart' | 'port' | 'directConnect'
+      | 'standbyEnabled' | 'standbyMinutes'
       | 'quotaDiskMb' | 'quotaBackups' | 'quotaMemoryMb'
     >
   > & {
@@ -190,6 +195,8 @@ async function updateServerSettingsUnlocked(
       ...(data.mcVersion !== undefined ? { mcVersion: data.mcVersion } : {}),
       ...(data.type !== undefined ? { type: data.type } : {}),
       ...(data.autoStart !== undefined ? { autoStart: data.autoStart } : {}),
+      ...(data.standbyEnabled !== undefined ? { standbyEnabled: data.standbyEnabled } : {}),
+      ...(data.standbyMinutes !== undefined ? { standbyMinutes: data.standbyMinutes } : {}),
       ...(data.extraEnv !== undefined ? { extraEnv: data.extraEnv } : {}),
       ...(data.quotaDiskMb !== undefined ? { quotaDiskMb: data.quotaDiskMb } : {}),
       ...(data.quotaBackups !== undefined ? { quotaBackups: data.quotaBackups } : {}),
@@ -253,8 +260,13 @@ export async function serializeServer(server: Server, extra?: { withStats?: bool
     directConnect: server.directConnect,
     proxy: { ...proxy, hostnames: hostnames.map(row => row.hostname) },
     autoStart: server.autoStart,
+    standby: {
+      enabled: server.standbyEnabled,
+      minutes: server.standbyMinutes,
+      since: server.standbySince,
+    },
     node: node ? { id: node.id, name: node.name } : null,
-    state,
+    state: presentedState(server, state),
     health,
     startedAt,
     stats,
@@ -280,7 +292,8 @@ export async function serverDiskUsage(server: Server) {
 /** Startet beim Panel-Start alle Server mit aktiviertem Autostart. */
 export async function runAutostart(): Promise<void> {
   // Server auf Nodes startet der Node-Dienst, sobald die Verbindung steht.
-  const servers = await prisma.server.findMany({ where: { autoStart: true, nodeId: null } });
+  // Schlafende Server bleiben im Standby – der Platzhalter weckt sie bei Bedarf.
+  const servers = await prisma.server.findMany({ where: { autoStart: true, nodeId: null, standbySince: null } });
   for (const server of servers) {
     try {
       // Nie auf einem halb eingespielten Stand starten (siehe restoreResume).

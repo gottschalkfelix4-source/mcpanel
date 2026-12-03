@@ -120,6 +120,8 @@ React (nginx) ── HTTP /api (Bearer JWT) + /socket.io ──► Fastify-Backe
 
 37. **Oberfläche**: Server-Reiter werden nachgeladen (`lazy` + `Suspense` im Layout); `useServer()` ist stabil (memo), CPU/RAM über `useLiveStats()`. Spieler kommen mit dem Socket-Status, `/players` nur ohne Socket. Bezeichnungen zentral in `lib/labels.ts` (Servertypen, Anbieter, Aufgaben laufend/fertig), Zahlen über `lib/format.ts` (Formatierer einmal angelegt, deutsches Komma). Schriften kommen aus `@fontsource` (keine Google-Fonts, CSP ohne Ausnahmen).
 
+38. **Standby** (`services/standby.ts`): Zustand ist `Server.standbySince` (gesetzt = schläft). Einschlafen markiert **vor** dem Stopp (sonst meldet der Wächter „gestoppt“), dann startet ein Platzhalter-Container (`standbySleeper.ts`, Label `mcpanel.standby`, **nie** `mcpanel.server` – sonst findet `locateContainer` zwei Container) mit Spielport + Netz-Alias. Er beendet sich beim Beitritt mit Exitcode 42, der 5-s-Takt weckt dann. Jeder Start beendet den Standby über den Start-Hook `prepare` (gibt den Port frei); Platzhalter anlegen nur unter der Serversperre. Nach außen erscheint der Zustand als `sleeping` (`lib/standbyState.ts`), intern liefert `getState` weiter `stopped`.
+
 ## Tests schreiben
 
 - Vitest mit **aggressivem Mocking**: `vi.hoisted`-Mocks + `vi.mock` für Prisma, Docker, RCON, Config (siehe `backups.test.ts`, `modpack.install.test.ts`), Dateisystem teils echt in `fs.mkdtemp`-Verzeichnissen. Neue Integrationstests ausschließlich in `backend/audit/` mit den obigen Umgebungsvariablen und Skip-Guard, sonst brechen sie andere Workflows.

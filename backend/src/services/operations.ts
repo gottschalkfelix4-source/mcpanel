@@ -24,6 +24,7 @@ const LABELS: Record<string, string> = {
   removeContainer: 'Das Entfernen des Containers',
   start: 'Der Start',
   stop: 'Das Stoppen',
+  standby: 'Der Wechsel in den Standby',
   restart: 'Ein Neustart',
   createDir: 'Eine Dateiänderung',
   writeFile: 'Eine Dateiänderung',

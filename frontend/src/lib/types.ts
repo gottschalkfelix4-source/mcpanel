@@ -1,7 +1,10 @@
 export type Role = 'ADMIN' | 'USER';
 
-/** `unreachable`: der Server liegt auf einer Node, die gerade nicht verbunden ist. */
-export type PowerState = 'running' | 'starting' | 'stopped' | 'missing' | 'error' | 'unreachable';
+/**
+ * `unreachable`: der Server liegt auf einer Node, die gerade nicht verbunden ist.
+ * `sleeping`: im Standby – gestoppt, startet aber beim ersten Beitrittsversuch.
+ */
+export type PowerState = 'running' | 'starting' | 'stopped' | 'missing' | 'error' | 'unreachable' | 'sleeping';
 
 export type ServerType =
   | 'VANILLA' | 'PAPER' | 'PURPUR' | 'SPIGOT'
@@ -63,6 +66,8 @@ export interface ServerSummary {
   directConnect: boolean;
   proxy: { enabled: boolean; port: number; hostnames: string[] };
   autoStart: boolean;
+  /** Automatischer Standby; `since` gesetzt = schläft gerade. */
+  standby: { enabled: boolean; minutes: number; since: string | null };
   /** Node, auf der der Server läuft – `null` = Hauptserver */
   node: { id: string; name: string } | null;
   state: PowerState;

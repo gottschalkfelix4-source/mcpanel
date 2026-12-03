@@ -37,6 +37,7 @@ das Panel steuert sie über den Docker-Socket.
 **Server**
 - Anlegen von Vanilla-, Paper-, Purpur-, Spigot-, Fabric-, Forge-, NeoForge- und Quilt-Servern
 - Start / Stop / Neustart / Kill, Autostart beim Panel-Start
+- Standby: leere Server nach einstellbarer Zeit anhalten; ein Platzhalter hält die Adresse besetzt und startet den Server beim ersten Beitrittsversuch wieder (bei aktiver Whitelist nur für gelistete Spieler)
 - Automatische Port-Vergabe aus einem konfigurierbaren Bereich
 - Optionaler Minecraft-Proxy: mehrere Server über eigene Subdomains und einen gemeinsamen TCP-Port; [Einrichtung und Migration](docs/MINECRAFT_PROXY.md)
 - Live-Werte für CPU, RAM, Speicherplatz und Spielerzahl

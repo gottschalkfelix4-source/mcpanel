@@ -9,5 +9,6 @@ export function serverStatus(state: PowerState, health?: string | null) {
   }
   if (state === 'error') return { label: 'Fehler', tone: 'red' as const };
   if (state === 'unreachable') return { label: 'Node getrennt', tone: 'gold' as const };
+  if (state === 'sleeping') return { label: 'Standby', tone: 'blue' as const };
   return { label: state === 'missing' ? 'Kein Container' : 'Offline', tone: 'neutral' as const };
 }

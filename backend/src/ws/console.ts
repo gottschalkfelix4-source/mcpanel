@@ -10,6 +10,7 @@ import { listPlayers } from '../services/rcon.js';
 import { sendServerCommand } from '../services/consoleCommand.js';
 import { emitToServer, roomForServer, setIO } from './io.js';
 import { clientAddress, isServerNetworkAddress } from '../lib/network.js';
+import { presentedState } from '../lib/standbyState.js';
 
 interface StreamEntry {
   stop: () => void;
@@ -145,7 +146,7 @@ function startStatusPolling(io: IOServer, serverId: string) {
 
     emitToServer(serverId, 'status', {
       serverId,
-      state,
+      state: presentedState(server, state),
       health,
       startedAt,
       stats,

@@ -12,6 +12,7 @@ import CloneServer from '../../components/CloneServer';
 import ServerRouting from '../../components/ServerRouting';
 import NodeMigration from '../../components/NodeMigration';
 import ServerPorts from '../../components/ServerPorts';
+import StandbySettings from '../../components/StandbySettings';
 import { serverTypeLabel } from '../../lib/labels';
 import { useUnsavedWarning } from '../../lib/useUnsavedWarning';
 
@@ -190,6 +191,8 @@ export default function SettingsTab() {
           </Button>
         </div>
       </Panel>
+
+      <StandbySettings key={server.id} server={server} canEdit={can('settings.edit')} onSaved={refresh} />
 
       <ServerPorts serverId={server.id} isAdmin={server.isAdmin} canEdit={can('settings.edit')} />
 

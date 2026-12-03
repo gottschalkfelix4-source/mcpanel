@@ -26,6 +26,8 @@ import { runTask } from '../services/tasks.js';
 import { getNode, pickNodeForServer } from '../services/nodes.js';
 import { migrateServer } from '../services/nodeMigration.js';
 import { getTickMetrics } from '../services/tickMetrics.js';
+import { endStandby, sendToSleep, STANDBY_MAX_MINUTES, STANDBY_MIN_MINUTES } from '../services/standby.js';
+import { presentedState } from '../lib/standbyState.js';
 import reinstallRoutes from './reinstall.js';
 import serverImportRoutes from './serverImport.js';
 
@@ -78,6 +80,8 @@ const updateSchema = z.object({
   mcVersion: z.string().min(1).optional(),
   memoryMb: z.number().int().min(512).max(65536).optional(),
   autoStart: z.boolean().optional(),
+  standbyEnabled: z.boolean().optional(),
+  standbyMinutes: z.number().int().min(STANDBY_MIN_MINUTES).max(STANDBY_MAX_MINUTES).optional(),
   // Namen wie in einer Shell: ein „=“ im Namen würde Docker als Wert einer
   // anderen (geschützten) Variable lesen.
   extraEnv: z.record(
@@ -257,6 +261,8 @@ export default async function serverRoutes(app: FastifyInstance) {
       ...data,
       ...(wantsQuota ? quota : {}),
     });
+    // Standby abgeschaltet: ein schlafender Server ist danach einfach aus.
+    if (data.standbyEnabled === false && server.standbySince) await endStandby(server);
     await audit(req.user!.id, server.id, 'server.update', Object.keys(data).join(', '));
     return { ...(await serializeServer(server)), recreated };
   });
@@ -355,17 +361,30 @@ export default async function serverRoutes(app: FastifyInstance) {
         break;
       case 'stop':
         await dockerSvc.stop(server);
+        // Wer einen schlafenden Server stoppt, will ihn ganz aus haben.
+        await endStandby(server);
         break;
       case 'restart':
         await dockerSvc.restart(server);
         break;
       case 'kill':
         await dockerSvc.kill(server);
+        await endStandby(server);
         break;
     }
 
     await audit(req.user!.id, server.id, `server.${action}`, '');
-    return { ok: true, ...(await dockerSvc.getState(server)) };
+    const fresh = await prisma.server.findUnique({ where: { id: server.id } }) ?? server;
+    const result = await dockerSvc.getState(fresh);
+    return { ok: true, ...result, state: presentedState(fresh, result.state) };
+  });
+
+  // Sofort schlafen legen – auch ohne eingeschalteten Automatik-Standby.
+  app.post('/:id/standby', async (req) => {
+    const access = await requireServer(req, PERMISSIONS.POWER);
+    await sendToSleep(access.server, 'Von Hand in den Standby geschickt');
+    await audit(req.user!.id, access.server.id, 'server.standby', '');
+    return { ok: true, state: 'sleeping' as const };
   });
 
   // --- Konsole -----------------------------------------------------------

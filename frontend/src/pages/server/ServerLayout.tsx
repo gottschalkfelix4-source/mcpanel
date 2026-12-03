@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import {
   ArrowLeft, Check, Copy, FileCode2, Folder, FolderTree, Globe2, HardDriveDownload, LayoutDashboard,
-  AlarmClock, Map as MapIcon, Package, Play, Puzzle, RotateCw, Settings2, Square, Terminal, Users, Zap,
+  AlarmClock, Map as MapIcon, Moon, Package, Play, Puzzle, RotateCw, Settings2, Square, Terminal, Users, Zap,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { getSocket } from '../../lib/socket';
@@ -183,6 +183,16 @@ export default function ServerLayout() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const sleep = useMutation({
+    mutationFn: () => api.post(`/servers/${id}/standby`, {}),
+    onSuccess: () => {
+      toast.success('Server geht in den Standby – er startet wieder, sobald jemand beitreten will.');
+      void refetch();
+      queryClient.invalidateQueries({ queryKey: ['servers'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
   if (isLoading) return <LoadingBlock label="Server wird geladen …" />;
   // Nur ohne Daten die Fehlerseite: ein kurzer Aussetzer beim Nachladen (z. B.
   // Neustart des Panels) soll Konsole und ungespeicherte Eingaben nicht wegwerfen.
@@ -292,17 +302,40 @@ export default function ServerLayout() {
 
             {can('power') && (
               <div className="flex w-full flex-wrap gap-[9px] sm:w-auto">
-                {!running ? (
+                {!running && (
                   <Button
                     variant="primary"
                     icon={<Play size={15} />}
                     loading={power.isPending}
                     onClick={() => power.mutate('start')}
                   >
-                    Starten
+                    {state === 'sleeping' ? 'Aufwecken' : 'Starten'}
                   </Button>
-                ) : (
+                )}
+                {state === 'sleeping' && (
+                  <Button
+                    variant="ghost"
+                    icon={<Square size={15} />}
+                    loading={power.isPending}
+                    onClick={() => power.mutate('stop')}
+                    title="Platzhalter entfernen – der Server bleibt dann aus, bis ihn jemand startet"
+                  >
+                    Standby beenden
+                  </Button>
+                )}
+                {running && (
                   <>
+                    {state === 'running' && server.standby.enabled && (
+                      <Button
+                        variant="ghost"
+                        icon={<Moon size={15} />}
+                        loading={sleep.isPending}
+                        onClick={() => sleep.mutate()}
+                        title="Jetzt stoppen und beim nächsten Beitrittsversuch automatisch starten"
+                      >
+                        Standby
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       icon={<RotateCw size={15} />}

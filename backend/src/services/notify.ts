@@ -29,6 +29,7 @@ export const EVENTS = [
   'server.crashed',
   'server.unhealthy',
   'server.recovered',
+  'server.standby',
   'automation.ok',
   'automation.failed',
   'backup.done',
@@ -45,6 +46,7 @@ export const EVENT_LABELS: Record<NotifyEvent, string> = {
   'server.crashed': 'Server abgestürzt',
   'server.unhealthy': 'Statusprüfung länger fehlgeschlagen',
   'server.recovered': 'Statusprüfung wieder erfolgreich',
+  'server.standby': 'Standby (eingeschlafen oder geweckt)',
   'automation.ok': 'Automatisierung ausgeführt',
   'automation.failed': 'Automatisierung fehlgeschlagen',
   'backup.done': 'Backup erstellt',
@@ -77,6 +79,7 @@ const SEVERITY_OF: Record<NotifyEvent, Severity> = {
   'server.crashed': 'fehler',
   'server.unhealthy': 'warnung',
   'server.recovered': 'erfolg',
+  'server.standby': 'info',
   'automation.ok': 'erfolg',
   'automation.failed': 'fehler',
   'backup.done': 'erfolg',
@@ -542,7 +545,11 @@ async function checkStates(): Promise<void> {
       });
     }
 
-    if (wasUp && !isUp) {
+    // Eingeschlafen meldet der Standby-Dienst selbst.
+    const sleeping = wasUp && !isUp && Boolean((await prisma.server.findUnique({
+      where: { id: server.id }, select: { standbySince: true },
+    }).catch(() => null))?.standbySince);
+    if (wasUp && !isUp && !sleeping) {
       await notify('server.stopped', {
         serverId: server.id,
         serverName: server.name,

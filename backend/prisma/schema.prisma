@@ -93,6 +93,11 @@ model Server {
   mcVersion     String           @default("LATEST")
   extraEnv      Json             @default("{}")
   autoStart     Boolean          @default(false)
+  /// Standby: nach `standbyMinutes` ohne Spieler anhalten, beim Beitritt wieder starten.
+  standbyEnabled Boolean         @default(false)
+  standbyMinutes Int             @default(15)
+  /// Schläft seit – solange gesetzt, hält ein Platzhalter den Spielport.
+  standbySince   DateTime?
   /// Node, auf der der Container läuft. Leer = der Hauptserver selbst.
   nodeId        String?
   node          Node?            @relation(fields: [nodeId], references: [id], onDelete: Restrict)

@@ -213,6 +213,10 @@ async function execute(
     }
 
     case 'RESTART':
+      // Ein Neustart würde den schlafenden Server nur aufwecken.
+      if (!running && (await prisma.server.findUnique({ where: { id: server.id }, select: { standbySince: true } }))?.standbySince) {
+        return 'Server ist im Standby – Neustart ausgelassen';
+      }
       await dockerSvc.restart(server);
       return 'Server neu gestartet';
 

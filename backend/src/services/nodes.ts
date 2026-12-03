@@ -313,7 +313,7 @@ async function checkNode(node: Node, peers: Map<string, PeerStatus>, peerErrors:
 }
 
 async function autostartNode(node: Node): Promise<void> {
-  const servers = await prisma.server.findMany({ where: { nodeId: node.id, autoStart: true } });
+  const servers = await prisma.server.findMany({ where: { nodeId: node.id, autoStart: true, standbySince: null } });
   for (const server of servers) {
     try {
       // War die Node beim Panel-Start noch nicht da, hat dort niemand einen

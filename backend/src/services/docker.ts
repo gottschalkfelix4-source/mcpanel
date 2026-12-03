@@ -84,6 +84,11 @@ export function onPlannedStop(fn: (serverId: string) => void): void {
  * Datenbank und Dateisystem, docker.ts soll davon frei bleiben.
  */
 type StartHooks = {
+  /**
+   * Muss vor dem Start gelingen (sonst kein Start): beendet den Standby und
+   * gibt den Spielport frei, den sein Platzhalter belegt.
+   */
+  prepare?: (server: Server) => Promise<void>;
   before?: (server: Server) => Promise<void>;
   after?: (server: Server) => void;
   /**
@@ -602,6 +607,7 @@ export async function getState(server: Server): Promise<{
 
 async function startUnlocked(server: Server): Promise<void> {
   plannedStops.delete(server.id);
+  await startHooks.prepare?.(server);
   // Eine fehlgeschlagene Erkennung darf den Start nicht verhindern – der
   // Server läuft dann eben mit den bisher bekannten Ports.
   await startHooks.before?.(server).catch((err) => {

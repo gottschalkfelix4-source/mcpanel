@@ -21,6 +21,7 @@ import { runDataMigrations } from './services/migrations.js';
 import { pruneExpiredSessions } from './auth/sessions.js';
 import { startPlayerStats } from './services/playerStats.js';
 import { loadNodes, startNodeMonitor } from './services/nodes.js';
+import { endStandby, startStandbyMonitor } from './services/standby.js';
 
 /** Beispielwert, der frueher in .env.example stand und im Repository nachlesbar ist. */
 const BEISPIEL_JWT_SECRET = 'bitte-hier-ein-langes-zufaelliges-secret-eintragen';
@@ -162,6 +163,8 @@ export async function bootstrap(log: (msg: string) => void): Promise<void> {
   await loadServerPorts().catch((err) => log(`Zusatzports nicht geladen: ${err instanceof Error ? err.message : err}`));
   setUnifiLogger(log);
   onServerStart({
+    // Jeder Start beendet den Standby und gibt den Spielport frei.
+    prepare: (server) => endStandby(server),
     before: async (server) => {
       const result = await syncServerPorts(server);
       for (const note of result.notes) log(`${server.name}: ${note}`);
@@ -192,6 +195,7 @@ export async function bootstrap(log: (msg: string) => void): Promise<void> {
   // Vorgenerierungen fortsetzen, automatisch pausieren und BlueMap freischalten.
   startPregenMonitor(log);
   startPanelBackupScheduler(log);
+  startStandbyMonitor(log);
 
   await startPlayerStats(log).catch((err) => log(`Spielerstatistik nicht gestartet: ${err instanceof Error ? err.message : err}`));
 

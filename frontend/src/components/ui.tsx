@@ -116,7 +116,7 @@ export function Badge({
 
 const STATE_META: Record<
   PowerState,
-  { label: string; tone: 'green' | 'red' | 'gold' | 'neutral'; dot: string }
+  { label: string; tone: 'green' | 'red' | 'gold' | 'neutral' | 'blue'; dot: string }
 > = {
   // Der laufende Server bekommt einen pulsierenden Ring statt eines starren Punkts.
   running: { label: 'Online', tone: 'green', dot: 'bg-emerald animate-ring' },
@@ -125,6 +125,7 @@ const STATE_META: Record<
   missing: { label: 'Kein Container', tone: 'neutral', dot: 'bg-stone-600' },
   error: { label: 'Fehler', tone: 'red', dot: 'bg-redstone animate-pulse-soft' },
   unreachable: { label: 'Node getrennt', tone: 'gold', dot: 'bg-gold' },
+  sleeping: { label: 'Standby', tone: 'blue', dot: 'bg-diamond animate-pulse-soft' },
 };
 
 export function StateBadge({ state, health, className }: { state: PowerState; health?: string | null; className?: string }) {
